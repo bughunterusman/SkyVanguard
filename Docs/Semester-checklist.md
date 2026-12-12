@@ -22,7 +22,7 @@ The course asks for a complete, demonstrable Unity game within the remaining two
 | 5 gameplay mechanics | Examples in source include throttle/afterburner, banked flight, stall/recovery, wheel/air braking, landing evaluation and timed range return. | Perform five and explain the success or failure response of each. |
 | Progress tracking | Successful landing count and out-of-range timer | Show one count increasing and the countdown resetting on return. Show ordered ring progress and terminal result in the final mission. |
 | 2 sound effects | Stall.wav repeats during a stall. GearMotor.wav plays when gear begins moving. | Hear both through the game, test pause/resume and retain a short gameplay recording. |
-| Working, tested Windows build | Project targets Unity 6.7 LTS and has a shared desktop scene list. A Windows executable is outstanding. | Build Windows x86-64; run the extracted build with Unity closed. Test menu → win → retry → loss → menu and archive the entire folder. |
+| Working, tested Windows build | Project targets Unity 6000.6.4f1 and has a shared desktop scene list. A Windows executable is outstanding. | Build Windows x86-64; run the extracted build with Unity closed. Test menu → win → retry → loss → menu and archive the entire folder. |
 
 ## CCPC mapping
 

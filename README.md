@@ -5,7 +5,7 @@ Sky Vanguard is a 3D arcade flight game built in Unity and C#. In **Phase 1**, y
 ## Open and fly
 
 1. Extract the entire archive. In Unity Hub, choose **Projects → Add → Add project from disk** and select the **SkyVanguard** folder containing `Assets`, `Packages` and `ProjectSettings`.
-2. Open it with **Unity 6.7 LTS, 6000.7.0f1**. Let Package Manager resolve the dependencies. The manifest includes URP, the new Input System, Unity UI with TextMeshPro, and Cinemachine. [Unity release notes](https://unity.com/releases/editor/whats-new/6000.7.0f1)
+2. Open it with **Unity 6000.6.4f1**. Let Package Manager resolve the dependencies. The manifest includes URP, the new Input System, Unity UI with TextMeshPro, and Cinemachine. [Unity release notes](https://unity.com/releases/editor/whats-new/6000.6.4f1)
 3. In the Project window, double-click **Assets → _Game → Scenes → Desert**. Press **Play** and click the Game view. The Kestrel starts on the south end of the strip, pointed north.
 4. Hold **Left Shift**. At about **85 m/s** tap **S** to lift the nose, then release as the jet climbs. Hold **B** at idle to brake after landing. **R** resets the exercise.
 

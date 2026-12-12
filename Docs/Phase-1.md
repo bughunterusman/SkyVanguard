@@ -77,9 +77,9 @@ The other game assets are `Data/{Kestrel.asset, Flight.inputactions}`, `Prefabs/
 - [ ] Land gently and brake to rest. Retry with gear up, excess sink or a steep wing-low attitude. Compare the landing counter with the explicit failure reason.
 - [ ] Leave the range, return before 10 s and confirm the timer clears. In a second run stay outside for 10 s and restart after the failure. To shorten this test, temporarily set **Flight session → Half Map Size** to 1200 in Play Mode.
 - [ ] Pause during a warning. Position, warning audio and the timer should freeze. Resume and repeat with a physical gamepad. Unplug it and verify Esc can resume play.
-- [ ] Verify the Game view and Console in Unity 6.7. Repeat the flight, pause and retry in a Windows Development Build before recording a pass.
+- [ ] Verify the Game view and Console in Unity 6000.6.4f1. Repeat the flight, pause and retry in a Windows Development Build before recording a pass.
 
-**Recorded checks.** The eight C# files compiled against the installed Unity 6000.6.4f1 assemblies. A separate fixed-step harness ran the actual flight and gear methods with modeled forces and a flat contact plane. All 15 checks passed, including lift-off at 90.6 m/s, touchdown at 1.7 m/s sink, stall recovery, banking into a turn, braking to rest and rejection of excessive sink. These numbers describe that scripted input and test ground. Unity 6.7 Play Mode and Windows player testing are outstanding.
+**Recorded checks.** The eight C# files compiled against the installed Unity 6000.6.4f1 assemblies. A separate fixed-step harness ran the actual flight and gear methods with modeled forces and a flat contact plane. All 15 checks passed, including lift-off at 90.6 m/s, touchdown at 1.7 m/s sink, stall recovery, banking into a turn, braking to rest and rejection of excessive sink. These numbers describe that scripted input and test ground. Unity 6000.6.4f1 Play Mode and Windows player testing are outstanding.
 
 ## Common errors and fixes
 
