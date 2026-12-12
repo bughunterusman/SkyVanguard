@@ -6,11 +6,23 @@ namespace SkyVanguard
     public sealed class JetData : ScriptableObject
     {
         [Header("Hangar")]
-        public string displayName = "Kestrel";
+        public string jetId = "f16c";
+        public string displayName = "Kestrel F-16C";
+        public string roleTag = "LIGHT MULTI-ROLE FIGHTER";
+        [TextArea(2, 3)] public string description = "Agile single-seat multi-role fighter with crisp roll response and forgiving stall recovery.";
         public GameObject prefab;
+        public bool twinExhaust = false;
+        public bool cantedTwinTails = false;
+        public bool sweptForwardStrake = false;
+        public Color hullTint = new Color(0.55f, 0.62f, 0.66f);
+        public Color accentTint = new Color(1f, 0.68f, 0.29f);
         [Range(1, 10)] public int speedStat = 7, accelerationStat = 7, turnStat = 7, rollStat = 7, armourStat = 7;
         [Min(0)] public int unlockMission = 0;
         [Min(1)] public float maxHealth = 100f;
+
+        [Header("Armament")]
+        [Min(0)] public int cannonAmmo = 480;
+        [Min(0)] public int missileCount = 6;
 
         [Header("Airframe and engine (SI units)")]
         [Min(1)] public float mass = 9000f;

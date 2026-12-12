@@ -26,6 +26,14 @@ namespace SkyVanguard
         public int Landings { get; private set; }
         private float timeInAir;
 
+        public void StowForAirStart()
+        {
+            wantDown = false;
+            Extension = 0f;
+            timeInAir = 1f;
+            foreach (var wheel in wheels) wheel.gameObject.SetActive(false);
+        }
+
         public void Toggle()
         {
             // Weight-on-wheels interlock also prevents accidental retraction at spawn.

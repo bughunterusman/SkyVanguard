@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Game/Scenes/MainMenu.unity
+    guid: 6780c864c1b0ce744a8ad997b07d4315
+  - enabled: 1
     path: Assets/_Game/Scenes/Desert.unity
     guid: ba2a7b09efbab297329a7fbf72b2e8cb
+  - enabled: 1
+    path: Assets/_Game/Scenes/Canyon.unity
+    guid: 51147bc3de83c3a428af8db11c0265d5
+  - enabled: 1
+    path: Assets/_Game/Scenes/HighAltitude.unity
+    guid: 587ab274b9b2dcd4696c38746b057113
+  - enabled: 1
+    path: Assets/_Game/Scenes/Results.unity
+    guid: e9415db6863c2f04092a958f825450a4
   m_configObjects: {}

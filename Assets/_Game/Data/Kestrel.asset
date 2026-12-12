@@ -12,8 +12,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ed480ad4ad9815c8525dbb94546163f0, type: 3}
   m_Name: Kestrel
   m_EditorClassIdentifier: 
-  displayName: Kestrel
+  jetId: f16c
+  displayName: Kestrel F-16C
+  roleTag: LIGHT MULTI-ROLE FIGHTER
+  description: Nimble single-engine multi-role fighter with razor-sharp roll response and balanced thrust.
   prefab: {fileID: 3001, guid: 45160728122130d9b2c8953edfa068e5, type: 3}
+  twinExhaust: 0
+  cantedTwinTails: 0
+  sweptForwardStrake: 0
+  hullTint: {r: 0.56, g: 0.63, b: 0.67, a: 1}
+  accentTint: {r: 1, g: 0.67, b: 0.28, a: 1}
+  speedStat: 7
+  accelerationStat: 7
+  turnStat: 8
+  rollStat: 8
+  armourStat: 6
+  unlockMission: 0
+  maxHealth: 100
+  cannonAmmo: 480
+  missileCount: 6
+  mass: 9000
+  maxThrust: 80000
+  afterburnerThrust: 125000
+  wingArea: 28
+  maxSpeed: 400
+  throttleChangePerSecond: 0.35
+  seaLevelDensity: 1.225
+  densityScaleHeight: 8500
   liftCurve:
     serializedVersion: 2
     m_Curve:
@@ -83,25 +108,10 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  speedStat: 7
-  accelerationStat: 7
-  turnStat: 7
-  rollStat: 7
-  armourStat: 7
-  unlockMission: 0
-  maxHealth: 100
-  mass: 9000
-  maxThrust: 80000
-  afterburnerThrust: 125000
-  wingArea: 28
-  maxSpeed: 400
-  throttleChangePerSecond: 0.35
-  seaLevelDensity: 1.225
-  densityScaleHeight: 8500
   baseDrag: 0.02
   inducedDrag: 0.1
   gearDrag: 0.025
-  brakeDrag: 0.10
+  brakeDrag: 0.1
   sideForceCoefficient: 0.9
   stallSpeed: 70
   recoverySpeed: 78

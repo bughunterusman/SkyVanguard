@@ -10,9 +10,12 @@ namespace SkyVanguard
         public Transform brakeHinge;
         [Min(0.05f)] public float brakeTravelSeconds = 0.45f;
         [Range(5, 85)] public float brakeOpenAngle = 55f;
+
         public event Action<string> Crashed;
         public event Action<bool> StallChanged;
         public event Action<FlightController> Sampled;
+        public event Action<float, float> HealthChanged;
+
         public LandingGear Gear { get; private set; }
         public float Speed { get; private set; }
         public float AngleOfAttack { get; private set; }
@@ -23,6 +26,11 @@ namespace SkyVanguard
         public bool Stalled { get; private set; }
         public bool Brake => command.Brake;
         public float BrakeExtension { get; private set; }
+        public FlightCommand CurrentCommand => command;
+        public float Health { get; private set; }
+        public float MaxHealth => jet != null ? jet.maxHealth : 100f;
+        public bool IsFailed => failed;
+
         private FlightCommand command;
         private Rigidbody body;
         private Vector3 lastVelocity;
@@ -32,21 +40,60 @@ namespace SkyVanguard
         {
             body = GetComponent<Rigidbody>();
             Gear = GetComponent<LandingGear>();
+            ApplyJetConfig(jet);
+            lastVelocity = body.linearVelocity;
+        }
+
+        public void ApplyJetConfig(JetData newJet)
+        {
+            if (newJet == null) return;
+            jet = newJet;
+            if (body == null) body = GetComponent<Rigidbody>();
             body.mass = jet.mass;
             body.useGravity = true;
             body.linearDamping = body.angularDamping = 0f;
             body.maxLinearVelocity = jet.maxSpeed;
             body.centerOfMass = Vector3.zero;
-            lastVelocity = body.linearVelocity;
+            Health = jet.maxHealth;
+            HealthChanged?.Invoke(Health, jet.maxHealth);
         }
 
         // A player or a future AI can hold a command across any number of physics ticks.
         public void SetCommand(FlightCommand value) => command = value;
         public void ToggleGear() => Gear.Toggle();
 
+        public void StartAirborne(Vector3 position, float speed)
+        {
+            if (body == null) body = GetComponent<Rigidbody>();
+            if (Gear == null) Gear = GetComponent<LandingGear>();
+            body.position = position;
+            body.rotation = Quaternion.Euler(-2f, 0f, 0f);
+            body.linearVelocity = Vector3.forward * speed;
+            body.angularVelocity = Vector3.zero;
+            lastVelocity = body.linearVelocity;
+            Throttle = 0.68f;
+            Gear.StowForAirStart();
+        }
+
+        public void TakeDamage(float amount, string source = "Enemy fire")
+        {
+            if (failed || amount <= 0f) return;
+            Health = Mathf.Max(0f, Health - amount);
+            HealthChanged?.Invoke(Health, MaxHealth);
+            if (Health <= 0f)
+                Fail($"Destroyed by {source}");
+        }
+
+        public void Repair(float amount)
+        {
+            if (failed || amount <= 0f) return;
+            Health = Mathf.Min(MaxHealth, Health + amount);
+            HealthChanged?.Invoke(Health, MaxHealth);
+        }
+
         private void FixedUpdate()
         {
-            if (failed) return;
+            if (failed || jet == null) return;
             float dt = Time.fixedDeltaTime;
             Vector3 velocity = body.linearVelocity;
             Speed = velocity.magnitude;
@@ -57,11 +104,15 @@ namespace SkyVanguard
 
             string impact = Gear.Step(body, command.Brake, dt);
             if (impact != null) { Fail(impact); return; }
+
             Vector3 local = transform.InverseTransformDirection(velocity);
             AngleOfAttack = Speed > 1f ? Mathf.Atan2(-local.y, local.z) * Mathf.Rad2Deg : 0f;
             UpdateStall();
+
             BrakeExtension = Mathf.MoveTowards(BrakeExtension, command.Brake ? 1f : 0f, dt / brakeTravelSeconds);
-            brakeHinge.localEulerAngles = new Vector3(brakeOpenAngle * BrakeExtension, 0f, 0f);
+            if (brakeHinge != null)
+                brakeHinge.localEulerAngles = new Vector3(brakeOpenAngle * BrakeExtension, 0f, 0f);
+
             ApplyForces(local, velocity, dt);
             DriveRotation(dt);
             Sampled?.Invoke(this);
@@ -133,7 +184,14 @@ namespace SkyVanguard
         {
             // Wheels are raycast springs. A solid collider hitting terrain is an airframe strike.
             if ((Gear.ground.value & (1 << contact.gameObject.layer)) != 0)
+            {
                 Fail(Gear.Down ? "Airframe struck the ground" : "Gear-up landing");
+                return;
+            }
+            if (contact.gameObject.layer == LayerMask.NameToLayer("Enemy"))
+            {
+                TakeDamage(45f, "Mid-air collision");
+            }
         }
 
         private void Fail(string reason)
