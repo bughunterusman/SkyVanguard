@@ -8,7 +8,7 @@
 | Cube mesh, standard GUI font, default textures and shaders supplied by the Editor | Unity built-in resources, referenced from the installed engine and URP. Engine resources are governed by the applicable Unity Editor terms. |
 | URP, Input System, Unity UI including TextMeshPro, and Cinemachine | Official Unity package dependencies installed through Package Manager. URP, Input System and uGUI carry Unity Companion License notices. Cinemachine includes package-specific companion terms. Consult the installed version's LICENSE and Third Party Notices for individual bundled components. |
 
-The project uses no downloaded aircraft models, recordings, music or Asset Store content. The stall warning is a gated sine pulse and the gear motor is a separate synthesized clip. [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) · [Unity Editor terms](https://unity.com/legal/editor-terms-of-service/software)
+Phase 1 code and original game assets were prepared with OpenAI Codex. Credit this assistance alongside your own implementation, tuning and playtesting in the final report. The stall warning is a gated sine pulse and the gear motor is a separate synthesized clip. [Unity Companion License](https://unity.com/legal/licenses/unity-companion-license) · [Unity Editor terms](https://unity.com/legal/editor-terms-of-service/software)
 
 ## 0BSD
 
