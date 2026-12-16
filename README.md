@@ -1,21 +1,24 @@
 # Sky Vanguard
 
-**Sky Vanguard** is a 3D arcade combat flight simulator built in **Unity 6000.6.4f1** and **C#** using the Universal Render Pipeline (URP) and the Unity Input System. Designed with a sleek dark-and-gold tactical aesthetic, it features six selectable fighter aircraft, a six-mission campaign across three distinct 3D environments (Desert Valley, Red Rock Canyon, and High-Altitude Cloud Stratosphere), free flight, interactive cockpit and chase cameras, guided missiles, 20mm nose cannon, enemy fighter AI, and ground SAM radar installations.
+Fly six jets through desert valleys, red rock canyons and high cloud layers in this 3D arcade flight game. Play a six-mission campaign or switch to free flight to practice takeoffs and landings, try different lighting, or fly against opponents.
 
-## Quick Launch
+![Flying through the canyon](Docs/Screenshots/canyon.png)
 
-- **Play Standalone Windows Game:** Double-click **[Play Sky Vanguard.lnk](Play%20Sky%20Vanguard.lnk)** or run `Builds/Windows/Sky Vanguard.exe` (no Unity Editor required).
-- **Open Unity Project:** Double-click **[Open Sky Vanguard.cmd](Open%20Sky%20Vanguard.cmd)** or open this folder in **Unity Hub (6000.6.4f1)**; startup automation opens `Assets/_Game/Scenes/MainMenu.unity`.
+## Run in Unity
 
-## Screenshots
+1. Clone this repository or extract the GitHub source ZIP.
+2. In Unity Hub, open the folder containing `Assets`, `Packages` and `ProjectSettings` with Unity **6000.6.4f1**. Allow the initial package import to finish.
+3. Open `Assets/_Game/Scenes/MainMenu.unity` and press **Play**. Choose **Free Flight → Practice** for a quiet first flight or **Quick Dogfight** to start in the air.
+4. For a standalone build, install Windows Build Support in Unity Hub and choose **Sky Vanguard → Build Windows Executable** in the editor. Run the executable from `Builds/Windows` with its data folder alongside it.
 
-| Main Menu | Plane Hangar |
+## Gameplay
+
+| Cockpit instruments | Exterior camera |
 | --- | --- |
-| ![Main Menu](Docs/Screenshots/01-main-menu.png) | ![Plane Hangar](Docs/Screenshots/02-hangar.png) |
+| ![Cockpit view](Docs/Screenshots/pilot.png) | ![Desert flight](Docs/Screenshots/desert.png) |
+| ![Runway](Docs/Screenshots/runway.png) | ![Night flight](Docs/Screenshots/night.png) |
 
-| Campaign Missions | In-Flight Gameplay |
-| --- | --- |
-| ![Campaign Missions](Docs/Screenshots/03-missions.png) | ![Gameplay](Docs/Screenshots/04-gameplay.png) |
+The game uses C#, Unity 6, the Universal Render Pipeline and the Unity Input System. The flight controller updates lift and drag at 50 Hz. Small inputs support fine corrections, while larger inputs give faster turns, climbs and dives. Computer-controlled jets track altitude and speed from staggered positions. The cockpit and chase cameras share the same flight state.
 
 ## Controls
 
@@ -32,21 +35,13 @@
 | Landing Gear | `G` | D-Pad Down |
 | Air Brake / Wheel Brake | Hold `B` | `B` / East Button |
 | Pause / Restart | `Esc` / `R` | Start / D-Pad Up |
+| Flight assist / manual | `H` | D-pad right |
+| Fine control | Hold `Left Alt` | Hold left trigger |
 | Flight Test Diagnostics | `F2` | — |
 
-## Key Features
+## Source guide
 
-- **6 Selectable Fighter Jets (`Assets/_Game/Resources/Jets/`):** Kestrel F-16C, Phantom F-35C, Hornet F/A-18E, Tomcat F-14D, Fulcrum MiG-29, and Felon Su-57 — each with distinct 3D lofted airframe geometry, single or twin exhausts, and `JetData` flight performance tuning.
-- **6 Campaign Missions & 3 Environments:** `Desert`, `Canyon`, and `HighAltitude` scenes plus `MainMenu` and `Results`, supporting Day, Golden, Sunset, and Night lighting.
-- **Aerodynamic Flight Model:** 50 Hz fixed-timestep lift-curve evaluation, induced drag, air-density falloff, stall/recovery hysteresis, spring-damper landing gear, and G-load greyout.
-- **3D Cockpit & Chase Cameras:** Toggle between Chase view (with afterburner plumes and wingtip contrails) and Cockpit view (canopy arch, transparent HUD glass, live radar MFD, and animated stick/throttle).
-- **Combat & Interactive Objectives:** Swept-ray 20mm cannon, proportional-pursuit lock-on missiles, autonomous banking enemy fighter AI, rotating ground SAM radar sites, and tactical waypoint rings.
-- **Procedural Audio:** 11 original synthesized `.wav` sound effects for turbine engine, afterburner roar, cannon, missile launch, lock tone, explosions, checkpoints, stall warning, gear motor, and UI feedback.
-
-## Project Documentation
-
-- [Final Project Report](Docs/Project-Report.md) — Complete 10-section semester report including CCPC mapping, architecture, and QA summary.
-- [Semester Submission Checklist](Docs/Semester-checklist.md) — Verification of all 15 mandatory technical minima and deliverables.
-- [Phase 1 Flight Guide](Docs/Phase-1.md) — Detailed aerodynamics, Inspector setup, and flight-test parameters.
-- [LinkedIn Showcase Draft](Docs/LinkedIn-Showcase.md) — Ready-to-publish post for final submission.
-- [Asset Credits & Licenses](LICENSES.md) — Attribution for all original and Unity package resources.
+- [Flight and aircraft systems](Assets/_Game/Scripts/Flight) cover the controls, landing gear, aircraft geometry and terrain.
+- [Opponent behavior](Assets/_Game/Scripts/AI) and [mission flow](Assets/_Game/Scripts/Missions) control encounters and objectives.
+- [Scenes](Assets/_Game/Scenes) include the main menu, all three environments and the debrief.
+- [Asset credits and licenses](LICENSES.md) cover original work, development assistance and Unity resources.
