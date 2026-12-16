@@ -43,6 +43,7 @@ namespace SkyVanguard
         public string RadioSpeaker { get; private set; }
         public string RadioLine { get; private set; }
 
+        public Material HostileTracer { get; private set; }
         private float radioExpireTime;
         private readonly List<CheckpointGate> gates = new List<CheckpointGate>();
         private FlightController player;
@@ -56,6 +57,8 @@ namespace SkyVanguard
         private void Awake()
         {
             Current = this;
+            HostileTracer = JetVisualBuilder.MakeEmissiveMat("Hostile streak", new Color(1f, 0.12f, 0.04f), new Color(4f, 0.12f, 0.025f));
+            HostileTracer.SetInt("_Cull", 0);
         }
 
         private void Start()
@@ -96,6 +99,7 @@ namespace SkyVanguard
 
         private void OnDestroy()
         {
+            if (HostileTracer != null) Destroy(HostileTracer);
             if (Current == this) Current = null;
             if (GameManager.Current != null) GameManager.Current.StateChanged -= OnGameStateChanged;
         }
@@ -142,7 +146,7 @@ namespace SkyVanguard
 
         private void SetupEnvironment(string sceneName, TimeOfDayMode tod)
         {
-            TerrainReliefBuilder.CreateEnvironment(transform, sceneName, sandMat, stoneMat, airframeMat, accentMat);
+            TerrainReliefBuilder.CreateEnvironment(transform, sceneName, airframeMat, stoneMat, accentMat);
             ApplyLighting(sceneName, tod);
         }
 
@@ -162,7 +166,7 @@ namespace SkyVanguard
             Vector3 sunAngles = new Vector3(40f, -35f, 0f);
             float fogDensity = 0.00010f;
 
-            if (sceneName == "HighAltitude")
+            if (sceneName == "HighAltitude" && tod == TimeOfDayMode.Day)
             {
                 sky = new Color(0.24f, 0.48f, 0.74f);
                 sunCol = new Color(1f, 0.97f, 0.91f);
@@ -198,6 +202,7 @@ namespace SkyVanguard
                 RenderSettings.ambientGroundColor = new Color(0.04f, 0.05f, 0.07f);
             }
 
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             if (tod != TimeOfDayMode.Night)
             {
                 RenderSettings.ambientSkyColor = Color.Lerp(sky, Color.white, 0.35f);
@@ -220,6 +225,7 @@ namespace SkyVanguard
             RenderSettings.fogColor = sky;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = fogDensity;
+            if (cam != null) FlightAtmosphere.Create(cam, sun, tod, sceneName == "HighAltitude");
         }
 
         private void SetupPlayerSpawn(string sceneName)
@@ -250,15 +256,17 @@ namespace SkyVanguard
         {
             if (IsFreeFlight)
             {
-                ActiveTitle = "FREE FLIGHT  ·  " + sceneName.ToUpperInvariant();
-                ActiveSubtitle = "OPEN AIRSPACE TRAINING";
+                string sector = sceneName == "HighAltitude" ? "HIGH ALTITUDE" : sceneName.ToUpperInvariant();
+                ActiveTitle = (GameSessionData.FreeFlightCombat ? "LIVE COMBAT" : "PRACTICE") + "  ·  " + sector;
+                ActiveSubtitle = "FREE FLIGHT";
                 TimeLimit = 0f;
                 TimeRemaining = 0f;
 
-                // Spawn 3 optional rings + 2 optional practice targets in Free Flight
                 SpawnRoute(sceneName, 3);
-                SpawnAirEnemies(2, sceneName, false);
-                Speak("OVERLORD", "Vanguard 01, cleared into open airspace. Practice flight maneuvers or engage training drones.");
+                SpawnAirEnemies(2, sceneName, GameSessionData.FreeFlightCombat);
+                Speak("OVERLORD", GameSessionData.FreeFlightCombat
+                    ? "Two bandits inbound. Turn hard on the red missile warning."
+                    : "Practice airspace clear. Training drones will hold fire.");
                 return;
             }
 
@@ -313,7 +321,7 @@ namespace SkyVanguard
             if (sceneName == "Canyon")
             {
                 float cz = -850f + index * 1200f;
-                float cx = 720f * Mathf.Sin(cz * 0.00048f) + 260f * Mathf.Cos(cz * 0.0011f);
+                float cx = TerrainReliefBuilder.CanyonCenter(cz);
                 return new Vector3(cx, 250f + (index % 2) * 55f, cz);
             }
             if (sceneName == "HighAltitude")
@@ -332,11 +340,11 @@ namespace SkyVanguard
 
             for (int i = 0; i < count; i++)
             {
-                float angle = i * Mathf.PI * 2f / Mathf.Max(1, count);
-                Vector3 pos = new Vector3(
-                    Mathf.Cos(angle) * 950f,
-                    baseAlt + (i % 2) * 140f,
-                    2400f + i * 750f + Mathf.Sin(angle) * 600f);
+                float startZ = sceneName == "Canyon" ? -2600f : sceneName == "HighAltitude" ? -1500f : -1200f;
+                float approach = GameSessionData.ActiveAirStart ? 2260f : 3700f;
+                float flank = (i % 2 == 0 ? 1f : -1f) * (490f + i * 140f);
+                Vector3 pos = new Vector3(flank, baseAlt + (i % 2) * 145f, startZ + approach + i * 780f);
+                if (sceneName == "Canyon") pos.x = TerrainReliefBuilder.CanyonCenter(pos.z) + flank * 0.28f;
 
                 GameObject go = enemyJetPrefab != null
                     ? Instantiate(enemyJetPrefab, pos, Quaternion.LookRotation(Vector3.back), transform)
@@ -352,7 +360,7 @@ namespace SkyVanguard
                 }
 
                 var dmg = go.GetComponent<Damageable>() ?? go.AddComponent<Damageable>();
-                dmg.maxHealth = mission != null && mission.number >= 5 ? 150f : 100f;
+                dmg.SetInitialHealth(!IsFreeFlight && mission.number >= 5 ? 150f : 100f);
                 dmg.scoreValue = 450;
                 dmg.isAirTarget = true;
                 dmg.explosionPrefab = explosionPrefab;
@@ -366,9 +374,11 @@ namespace SkyVanguard
 
                 var ai = go.GetComponent<EnemyJetAI>() ?? go.AddComponent<EnemyJetAI>();
                 ai.patrolCenter = new Vector3(0f, baseAlt, 2800f);
-                ai.minAltitude = sceneName == "HighAltitude" ? 1150f : 310f;
+                ai.Slot = i;
+                ai.engageRange = 8500f;
+                ai.minAltitude = sceneName == "HighAltitude" ? 1120f : 185f;
                 ai.aggressive = aggressive;
-                ai.cruiseSpeed = mission != null ? 138f + mission.number * 6f : 145f;
+                ai.cruiseSpeed = IsFreeFlight ? 155f : 138f + mission.number * 6f;
             }
         }
 
@@ -378,9 +388,10 @@ namespace SkyVanguard
             RadarsDestroyed = 0;
             for (int i = 0; i < count; i++)
             {
-                Vector3 pos = sceneName == "Canyon"
-                    ? new Vector3(720f * Mathf.Sin((600f + i * 1900f) * 0.00048f), 2f, 600f + i * 1900f)
-                    : new Vector3((i - 1) * 820f, 0f, 1950f + i * 1150f);
+                float z = sceneName == "Canyon" ? 600f + i * 1900f : 1950f + i * 1150f;
+                float x = sceneName == "Canyon" ? TerrainReliefBuilder.CanyonCenter(z)
+                    : 490f * Mathf.Sin(z * 0.00052f) + (i - 1) * 465f;
+                Vector3 pos = new Vector3(x, 0f, z);
 
                 GameObject go = radarSitePrefab != null
                     ? Instantiate(radarSitePrefab, pos, Quaternion.identity, transform)
@@ -447,6 +458,40 @@ namespace SkyVanguard
             CheckMissionCompletion();
         }
 
+        // One shared attack beat keeps larger groups from firing simultaneously.
+        private const float MissileInterval = 7.5f;
+        private float missileClock;
+        private int nextAttacker;
+        public MissileProjectile IncomingMissile { get; private set; }
+
+        private void FixedUpdate()
+        {
+            var game = GameManager.Current;
+            if (game == null || game.State != GameState.Playing || player == null || player.IsFailed
+                || (IsFreeFlight && !GameSessionData.FreeFlightCombat)) return;
+            if (player.Gear.Grounded || player.transform.position.y < 30f)
+            {
+                missileClock = 0f;
+                return;
+            }
+            missileClock += Time.fixedDeltaTime;
+            if (missileClock + 0.0001f < MissileInterval) return;
+            var targets = TargetMarker.ActiveTargets;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                int index = (nextAttacker + i) % targets.Count;
+                var marker = targets[index];
+                if (marker == null || !marker.IsTargetable || !marker.isAirTarget ||
+                    !marker.TryGetComponent(out EnemyJetAI enemy) || !enemy.isActiveAndEnabled || !enemy.aggressive)
+                    continue;
+                IncomingMissile = MissileProjectile.SpawnHostile(missilePrefab, enemy.transform.position, player, HostileTracer);
+                audioCtrl?.PlayMissile();
+                nextAttacker = index + 1;
+                missileClock = 0f;
+                break;
+            }
+        }
+
         private void Update()
         {
             if (finishing)
@@ -468,7 +513,7 @@ namespace SkyVanguard
                     GameManager.Current.Lose("Mission time limit reached");
             }
 
-            if (Time.unscaledTime > radioExpireTime)
+            if (Time.time > radioExpireTime)
                 RadioLine = string.Empty;
         }
 
@@ -497,7 +542,7 @@ namespace SkyVanguard
             }
             else if (state == GameState.Lost)
             {
-                BeginFinishTransition(false, GameManager.Current.Message, 1.25f);
+                BeginFinishTransition(false, GameManager.Current.Message, player != null && player.IsFailed ? 2.3f : 1.25f);
             }
         }
 
@@ -548,7 +593,7 @@ namespace SkyVanguard
         {
             RadioSpeaker = speaker;
             RadioLine = text;
-            radioExpireTime = Time.unscaledTime + duration;
+            radioExpireTime = Time.time + duration;
         }
     }
 }

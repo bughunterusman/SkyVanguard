@@ -54,6 +54,8 @@ namespace SkyVanguard
     {
         public static bool IsFreeFlight = false;
         public static bool FreeFlightAirStart = true;
+        public static bool FreeFlightCombat = true;
+        public static bool FlightAssist = true;
         public static string FreeFlightScene = "Desert";
         public static TimeOfDayMode FreeFlightTimeOfDay = TimeOfDayMode.Day;
         public static int SelectedMissionIndex = 0;

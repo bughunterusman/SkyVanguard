@@ -18,6 +18,11 @@ namespace SkyVanguard
 
         private void Awake() => Health = maxHealth;
 
+        public void SetInitialHealth(float amount)
+        {
+            Health = maxHealth = Mathf.Max(1f, amount);
+        }
+
         public void TakeDamage(float amount, string attacker = "Player")
         {
             if (IsDead || amount <= 0f) return;

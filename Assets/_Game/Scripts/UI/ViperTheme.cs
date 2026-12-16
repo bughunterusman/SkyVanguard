@@ -25,6 +25,15 @@ namespace SkyVanguard
             GUI.color = prev;
         }
 
+        public static void Line(Vector2 a, Vector2 b, Color color, float width)
+        {
+            Matrix4x4 saved = GUI.matrix;
+            Vector2 d = b - a;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
+            Box(new Rect(a.x, a.y - width * 0.5f, d.magnitude, width), color);
+            GUI.matrix = saved;
+        }
+
         public static void Outline(Rect r, Color c, float thickness = 1f)
         {
             Box(new Rect(r.x, r.y, r.width, thickness), c);

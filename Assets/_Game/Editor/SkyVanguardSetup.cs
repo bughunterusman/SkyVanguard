@@ -20,6 +20,15 @@ namespace SkyVanguard.Editor
         private static readonly string[] Layers = { "Player", "Enemy", "Terrain", "Projectile", "Trigger" };
 
         [MenuItem("Sky Vanguard/Build Complete Project Assets & Scenes")]
+        private static void ConfirmRegeneration()
+        {
+            if (!EditorUtility.DisplayDialog("Recreate Sky Vanguard assets?",
+                "This overwrites the five scenes, generated prefabs, materials and aircraft data. " +
+                "Back up your edits first. To keep them, use Build Windows Executable instead.",
+                "Recreate project assets", "Cancel")) return;
+            BuildAllAssetsAndScenes();
+        }
+
         public static void BuildAllAssetsAndScenes()
         {
             if (GraphicsSettings.currentRenderPipeline == null || Shader.Find("Universal Render Pipeline/Lit") == null)
@@ -74,7 +83,9 @@ namespace SkyVanguard.Editor
         [MenuItem("Sky Vanguard/Build Windows Executable")]
         public static void BuildWindowsPlayer()
         {
-            BuildAllAssetsAndScenes();
+            // Build the edited assets on disk. Regeneration is a separate, explicit action.
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            AssetDatabase.SaveAssets();
             string outDir = Path.GetFullPath("Builds/Windows");
             Directory.CreateDirectory(outDir);
             string exePath = Path.Combine(outDir, "Sky Vanguard.exe");

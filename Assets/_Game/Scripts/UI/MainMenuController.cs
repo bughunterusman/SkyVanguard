@@ -165,23 +165,28 @@ namespace SkyVanguard
             ViperTheme.Text(46, 124, 340, "TACTICAL JET INTERCEPTION", 12, ViperTheme.Gold, true);
             ViperTheme.Box(new Rect(46, 152, 300, 1), ViperTheme.GoldDim);
 
-            if (ViperTheme.Button(new Rect(44, 182, 315, 58), "MISSIONS  ·  CAMPAIGN", true, $"{GameSessionData.GetClearedCount()} / 6 OPERATIONS COMPLETE"))
+            if (ViperTheme.Button(new Rect(44, 182, 315, 58), "QUICK DOGFIGHT", true, "AIRBORNE START   /   TWO LIVE BANDITS"))
+            {
+                Click();
+                LaunchFreeFlight("Desert", TimeOfDayMode.Golden, true, true);
+            }
+            if (ViperTheme.Button(new Rect(44, 254, 315, 58), "MISSIONS  ·  CAMPAIGN", false, $"{GameSessionData.GetClearedCount()} / 6 OPERATIONS COMPLETE"))
             {
                 Click(); page = Page.Missions;
             }
-            if (ViperTheme.Button(new Rect(44, 254, 315, 58), "FREE FLIGHT", false, "DESERT  ·  RED CANYON  ·  CLOUDS"))
+            if (ViperTheme.Button(new Rect(44, 326, 315, 58), "FREE FLIGHT", false, "DESERT  ·  RED CANYON  ·  CLOUDS"))
             {
                 Click(); page = Page.FreeFlight;
             }
-            if (ViperTheme.Button(new Rect(44, 326, 315, 58), "HANGAR  ·  PLANES", false, $"{jets?.Count ?? 6} SELECTABLE FIGHTER JETS"))
+            if (ViperTheme.Button(new Rect(44, 398, 315, 58), "HANGAR  ·  PLANES", false, $"{jets?.Count ?? 6} SELECTABLE FIGHTER JETS"))
             {
                 Click(); page = Page.Hangar;
             }
-            if (ViperTheme.Button(new Rect(44, 398, 315, 52), "CONTROLS & BRIEFING"))
+            if (ViperTheme.Button(new Rect(44, 470, 315, 52), "CONTROLS & BRIEFING"))
             {
                 Click(); page = Page.Controls;
             }
-            if (ViperTheme.Button(new Rect(44, 464, 315, 44), "QUIT TO DESKTOP"))
+            if (ViperTheme.Button(new Rect(44, 536, 315, 44), "QUIT TO DESKTOP"))
             {
                 Click();
                 Application.Quit();
@@ -374,6 +379,7 @@ namespace SkyVanguard
                 if (ViperTheme.Button(new Rect(44, 174 + i * 50, 380, 42), label, freeSceneIndex == i))
                 {
                     Click(); freeSceneIndex = i;
+                    if (i == 2) freeAirStart = true;
                 }
             }
 
@@ -391,25 +397,45 @@ namespace SkyVanguard
             {
                 Click(); freeAirStart = true;
             }
-            if (ViperTheme.Button(new Rect(239, 454, 185, 42), "RUNWAY TAKEOFF", !freeAirStart))
+            if (freeSceneIndex == 2)
+                ViperTheme.Text(245, 467, 190, "AIR START ONLY", 12, ViperTheme.Muted);
+            else if (ViperTheme.Button(new Rect(239, 454, 185, 42), "RUNWAY TAKEOFF", !freeAirStart))
             {
                 Click(); freeAirStart = false;
             }
 
-            if (ViperTheme.Button(new Rect(44, 528, 380, 56), "L A U N C H   F R E E   F L I G H T", true))
+            ViperTheme.Text(44, 510, 300, "ENEMY BEHAVIOR", 11, ViperTheme.Muted, true);
+            if (ViperTheme.Button(new Rect(44, 532, 185, 42), "LIVE COMBAT", GameSessionData.FreeFlightCombat))
+            {
+                Click(); GameSessionData.FreeFlightCombat = true;
+            }
+            if (ViperTheme.Button(new Rect(239, 532, 185, 42), "PRACTICE", !GameSessionData.FreeFlightCombat))
+            {
+                Click(); GameSessionData.FreeFlightCombat = false;
+            }
+            ViperTheme.Text(44, 580, 420, GameSessionData.FreeFlightCombat
+                ? "Two enemy jets will pursue you and fire live bursts."
+                : "Practice targets fly patrols and hold fire.", 12, ViperTheme.Muted);
+            if (ViperTheme.Button(new Rect(44, 616, 235, 50), "LAUNCH FREE FLIGHT", true))
             {
                 Click();
-                GameSessionData.IsFreeFlight = true;
-                GameSessionData.FreeFlightScene = freeScenes[freeSceneIndex];
-                GameSessionData.FreeFlightTimeOfDay = todModes[freeTodIndex];
-                GameSessionData.FreeFlightAirStart = freeAirStart;
-                SceneManager.LoadScene(GameSessionData.FreeFlightScene);
+                LaunchFreeFlight(freeScenes[freeSceneIndex], todModes[freeTodIndex], freeAirStart, GameSessionData.FreeFlightCombat);
             }
 
-            if (ViperTheme.Button(new Rect(44, 600, 180, 44), "BACK TO MENU"))
+            if (ViperTheme.Button(new Rect(290, 616, 160, 50), "BACK TO MENU"))
             {
                 Click(); page = Page.Home;
             }
+        }
+
+        private static void LaunchFreeFlight(string scene, TimeOfDayMode lighting, bool airborne, bool combat)
+        {
+            GameSessionData.IsFreeFlight = true;
+            GameSessionData.FreeFlightScene = scene;
+            GameSessionData.FreeFlightTimeOfDay = lighting;
+            GameSessionData.FreeFlightAirStart = airborne;
+            GameSessionData.FreeFlightCombat = combat;
+            SceneManager.LoadScene(scene);
         }
 
         private void DrawControls(float w, float h)
@@ -432,16 +458,30 @@ namespace SkyVanguard
                 { "CYCLE LOCK TARGET", "T", "Y / North Button" },
                 { "COCKPIT / CHASE CAMERA", "C", "Select / View" },
                 { "LANDING GEAR / AIR BRAKE", "G  /  Hold B", "D-Pad Down / B" },
-                { "PAUSE / QUICK RESTART", "Esc  /  R", "Start / D-Pad Up" }
+                { "PAUSE / QUICK RESTART", "Esc  /  R", "Start / D-Pad Up" },
+                { "TOGGLE FLIGHT ASSIST", "H", "D-Pad Right" },
+                { "PRECISION CONTROL", "Hold Left Alt", "Left Trigger" }
             };
 
             ViperTheme.Text(card.x + 24, card.y + 18, 280, "FLIGHT ACTION", 11, ViperTheme.Gold, true);
             ViperTheme.Text(card.x + 320, card.y + 18, 220, "KEYBOARD / MOUSE", 11, ViperTheme.Gold, true);
             ViperTheme.Text(card.x + 540, card.y + 18, 160, "GAMEPAD", 11, ViperTheme.Gold, true);
 
+            Rect guide = new Rect(790, 120, 435, 300);
+            ViperTheme.Box(guide, ViperTheme.PanelInk);
+            ViperTheme.Text(816, 141, 360, "FLIGHT ASSIST", 14, ViperTheme.Gold, true);
+            ViperTheme.Text(new Rect(816, 177, 385, 128),
+                "Hold Shift for power. Pull up with S at 165 knots, then press G to raise the gear.\n\nHold A or D to turn. Release to level out. Hold Left Alt for small adjustments.", 15, ViperTheme.White);
+            if (ViperTheme.Button(new Rect(816, 332, 372, 56), GameSessionData.FlightAssist ? "ASSISTED" : "MANUAL",
+                true, "Switch between assisted and unrestricted flight"))
+            {
+                Click();
+                GameSessionData.FlightAssist = !GameSessionData.FlightAssist;
+            }
+
             for (int r = 0; r < rows.GetLength(0); r++)
             {
-                float ry = card.y + 52 + r * 38;
+                float ry = card.y + 52 + r * 33;
                 if (r % 2 == 0) ViperTheme.Box(new Rect(card.x + 16, ry - 4, card.width - 32, 32), new Color(1f, 1f, 1f, 0.03f));
                 ViperTheme.Text(card.x + 24, ry, 280, rows[r, 0], 13, ViperTheme.White, true);
                 ViperTheme.Text(card.x + 320, ry, 220, rows[r, 1], 13, ViperTheme.Gold);

@@ -16,10 +16,14 @@ namespace SkyVanguard
         private float highGTime, nextSample;
         private string instrumentLine = "", configuration = "";
         private bool showDiagnostics;
+        private PlayerInputReader input;
+        private readonly Rect[] markerLabels = new Rect[12];
+        private int labelCount;
 
         private void Awake()
         {
             flight = GetComponent<FlightController>();
+            input = GetComponent<PlayerInputReader>();
             weapons = GetComponent<WeaponSystem>();
             camRig = GetComponent<ChaseCameraRig>();
             warningTone = GetComponent<AudioSource>();
@@ -78,7 +82,7 @@ namespace SkyVanguard
         private void OnGUI()
         {
             GameManager game = GameManager.Current;
-            if (game == null) return;
+            if (game == null || (game.State == GameState.Lost && flight != null && flight.IsFailed)) return;
 
             Matrix4x4 oldMatrix = GUI.matrix;
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
@@ -127,6 +131,7 @@ namespace SkyVanguard
             Camera cam = Camera.main;
             if (cam == null) return;
 
+            labelCount = 0;
             // Project next waypoint ring marker
             MissionController mc = MissionController.Current;
             if (mc != null && mc.ActiveGate != null && mc.ActiveGate.IsActive)
@@ -144,11 +149,13 @@ namespace SkyVanguard
                 bool isPrimary = t == lockedTarget;
                 float lockProg = isPrimary && weapons != null ? weapons.LockProgress : 0f;
                 Color c = isPrimary ? (lockProg >= 1f ? ViperTheme.Danger : ViperTheme.Gold) : new Color(1f, 0.55f, 0.25f, 0.9f);
-                ProjectMarker(cam, t.transform.position, w, h, scale, t.displayName, c, isPrimary, lockProg, true);
+                bool attacking = t.TryGetComponent(out EnemyJetAI ai) && ai.Attacking;
+                ProjectMarker(cam, t.AimPoint, w, h, scale, attacking ? "FIRING" : t.displayName,
+                              attacking ? ViperTheme.Danger : c, isPrimary, lockProg, true);
             }
         }
 
-        private static void ProjectMarker(Camera cam, Vector3 worldPos, float w, float h, float scale, string label, Color col, bool isLockedTarget, float lockProgress, bool drawBox)
+        private void ProjectMarker(Camera cam, Vector3 worldPos, float w, float h, float scale, string label, Color col, bool isLockedTarget, float lockProgress, bool drawBox)
         {
             Vector3 sp = cam.WorldToScreenPoint(worldPos);
             float distMeters = Vector3.Distance(cam.transform.position, worldPos);
@@ -157,22 +164,32 @@ namespace SkyVanguard
             float sx = sp.x / scale;
             float sy = (Screen.height - sp.y) / scale;
             bool behind = sp.z < 0f;
-            if (behind)
+            bool clamped = behind || sx < 40 || sx > w - 40 || sy < 95 || sy > h - 100;
+            if (clamped)
             {
-                sx = w - sx;
-                sy = h - sy;
+                var rel = cam.transform.InverseTransformPoint(worldPos);
+                Vector2 d = new Vector2(rel.x, -rel.y);
+                if (behind) d.y = Mathf.Abs(d.y) + Mathf.Abs(rel.z) * 0.55f;
+                if (d.sqrMagnitude < 0.01f) d = Vector2.down;
+                d.Normalize();
+                float edge = Mathf.Min((w * 0.5f - 30f) / Mathf.Max(0.001f, Mathf.Abs(d.x)),
+                                       (h * 0.5f - 106f) / Mathf.Max(0.001f, Mathf.Abs(d.y)));
+                Vector2 p = new Vector2(w, h) * 0.5f + d * edge;
+                Vector2 normal = new Vector2(-d.y, d.x);
+                ViperTheme.Line(p, p - d * 12f + normal * 7f, col, 3f);
+                ViperTheme.Line(p, p - d * 12f - normal * 7f, col, 3f);
+                return;
             }
-            bool clamped = behind || sx < 40 || sx > w - 40 || sy < 40 || sy > h - 40;
-            sx = Mathf.Clamp(sx, 48, w - 48);
-            sy = Mathf.Clamp(sy, 48, h - 48);
 
             float size = isLockedTarget ? 22f : 14f;
-            if (drawBox || clamped)
+            if (drawBox)
                 ViperTheme.Outline(new Rect(sx - size, sy - size, size * 2f, size * 2f), col, isLockedTarget ? 2f : 1.3f);
-            if (!clamped)
             {
-                float labelY = drawBox ? sy + size + 3 : sy + 42f;
-                ViperTheme.ShadowText(new Rect(sx - 90, labelY, 180, 34), $"{label}\n{distStr}", 10, col, TextAnchor.UpperCenter, isLockedTarget);
+                Rect area = new Rect(Mathf.Clamp(sx - 50, 0, w - 100), sy + size + 5, 100, 32);
+                for (int j = 0; j < labelCount; j++)
+                    if (area.Overlaps(markerLabels[j])) area.y = markerLabels[j].yMax + 1f;
+                if (labelCount < markerLabels.Length) markerLabels[labelCount++] = area;
+                ViperTheme.ShadowText(area, $"{label}\n{distStr}", 11, col, TextAnchor.UpperCenter, true);
                 if (isLockedTarget && lockProgress > 0.05f)
                 {
                     string lockTxt = lockProgress >= 1f ? "LOCKED [F/RMB]" : $"LOCK {lockProgress * 100f:0}%";
@@ -196,12 +213,11 @@ namespace SkyVanguard
 
             // Top-center Compass & Objective Banner (like Viper 11 frame_04.5.png)
             float cx = w * 0.5f;
-            float cy = h * 0.5f;
             float hdg = Mathf.Repeat(transform.eulerAngles.y, 360f);
-            ViperTheme.Text(new Rect(cx - 160, 14, 320, 22), $"HDG  {Mathf.RoundToInt(hdg) % 360:000}°", 14, ViperTheme.White, TextAnchor.UpperCenter, true);
+            ViperTheme.ShadowText(new Rect(cx - 160, 14, 320, 22), $"HDG  {Mathf.RoundToInt(hdg) % 360:000}°", 14, ViperTheme.White, TextAnchor.UpperCenter, true);
             string objBanner = BuildObjectiveBanner(mc);
             if (!string.IsNullOrEmpty(objBanner))
-                ViperTheme.Text(new Rect(cx - 240, 36, 480, 22), objBanner, 12, ViperTheme.Gold, TextAnchor.UpperCenter, true);
+                ViperTheme.ShadowText(new Rect(cx - 240, 36, 480, 22), objBanner, 12, ViperTheme.Gold, TextAnchor.UpperCenter, true);
 
             // Top-right Objectives & View Hint
             ViperTheme.Box(new Rect(w - 300, 16, 280, 74), new Color(0.03f, 0.04f, 0.055f, 0.65f));
@@ -216,12 +232,16 @@ namespace SkyVanguard
                 ViperTheme.Text(new Rect(w - 288, 42, 256, 46), checklist, 11, ViperTheme.White, TextAnchor.UpperRight);
             }
 
-            // Center Gun / Flight Crosshair Pipper
-            Color reticleCol = weapons != null && weapons.IsLocked ? ViperTheme.Danger : ViperTheme.HudGreen;
-            ViperTheme.Box(new Rect(cx - 18, cy - 1, 10, 2), reticleCol);
-            ViperTheme.Box(new Rect(cx + 8, cy - 1, 10, 2), reticleCol);
-            ViperTheme.Box(new Rect(cx - 1, cy - 18, 2, 10), reticleCol);
-            ViperTheme.Box(new Rect(cx - 1, cy + 8, 2, 10), reticleCol);
+            DrawWarnings(w, h, game);
+            var view = camRig != null ? camRig.flightCamera : Camera.main;
+            if (view != null)
+            {
+                Vector3 sight = view.WorldToViewportPoint(transform.position + transform.forward * 800f);
+                DrawSight(sight.x * w, (1f - sight.y) * h);
+            }
+            string assist = GameSessionData.FlightAssist ? "ASSIST" : "MANUAL";
+            if (input != null && input.Precision) assist = "PRECISION";
+            ViperTheme.ShadowText(new Rect(w - 245, h - 108, 205, 20), "[H]  " + assist, 12, ViperTheme.HudGreen, TextAnchor.UpperRight, true);
 
             // Left HUD: Airspeed (KT), Throttle/AB Bar, G-Load, Hull HP, Weapons (matches frame_06.5.png)
             float leftY = h * 0.44f;
@@ -285,22 +305,74 @@ namespace SkyVanguard
             // Bottom Center Radio Chatter Subtitles (like frame_05.5.png)
             if (mc != null && !string.IsNullOrEmpty(mc.RadioLine))
             {
-                ViperTheme.Box(new Rect(cx - 320, h - 78, 640, 52), new Color(0.02f, 0.03f, 0.04f, 0.72f));
-                ViperTheme.Text(new Rect(cx - 310, h - 74, 620, 18), mc.RadioSpeaker, 10, ViperTheme.Gold, TextAnchor.UpperCenter, true);
-                ViperTheme.Text(new Rect(cx - 310, h - 56, 620, 26), $"\"{mc.RadioLine}\"", 13, ViperTheme.White, TextAnchor.UpperCenter);
+                float bottom = camRig != null && camRig.CockpitMode ? 245f : h;
+                ViperTheme.Box(new Rect(cx - 320, bottom - 88, 640, 62), new Color(0.02f, 0.03f, 0.04f, 0.72f));
+                ViperTheme.Text(new Rect(cx - 310, bottom - 84, 620, 18), mc.RadioSpeaker, 10, ViperTheme.Gold, TextAnchor.UpperCenter, true);
+                ViperTheme.Text(new Rect(cx - 310, bottom - 66, 620, 42), $"\"{mc.RadioLine}\"", 13, ViperTheme.White, TextAnchor.UpperCenter);
+            }
+        }
+
+        private void DrawSight(float cx, float cy)
+        {
+            // Center Gun / Flight Crosshair Pipper
+            Color reticleCol = weapons != null && weapons.IsLocked ? ViperTheme.Danger : ViperTheme.HudGreen;
+            ViperTheme.Box(new Rect(cx - 18, cy - 1, 10, 2), reticleCol);
+            ViperTheme.Box(new Rect(cx + 8, cy - 1, 10, 2), reticleCol);
+            ViperTheme.Box(new Rect(cx - 1, cy - 18, 2, 10), reticleCol);
+            ViperTheme.Box(new Rect(cx - 1, cy + 8, 2, 10), reticleCol);
+        }
+
+        private void DrawWarnings(float w, float h, GameManager game)
+        {
+            if (game.State != GameState.Playing) return;
+            float center = w * 0.5f;
+            bool hit = Time.time - flight.LastHitTime < 0.55f;
+            if (hit)
+            {
+                float opacity = 0.50f * (1f - (Time.time - flight.LastHitTime) / 0.55f);
+                Color edge = new Color(0.98f, 0.16f, 0.08f, opacity);
+                for (int i = 0; i < 8; i++)
+                {
+                    ViperTheme.Outline(new Rect(i * 6, i * 6, w - 12*i, h - 12*i), edge, 6);
+                    edge.a *= 0.73f;
+                }
+            }
+            var incoming = MissionController.Current != null ? MissionController.Current.IncomingMissile : null;
+            if (incoming != null || Time.time < flight.ThreatUntil || hit)
+            {
+                Vector3 local = transform.InverseTransformPoint(incoming != null ? incoming.transform.position : flight.ThreatPosition);
+                int clock = Mathf.RoundToInt(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg / 30f);
+                if (clock <= 0) clock += 12;
+                string bearing = incoming != null ? "MISSILE!  TURN NOW" : hit ? "HULL HIT" : "INCOMING FIRE";
+                var band = new Rect(center - 135f, 119f, 270f, 30f);
+                ViperTheme.Box(band, new Color(0.36f, 0.04f, 0.02f, 0.88f));
+                ViperTheme.Box(new Rect(band.x, band.y, 4, 30), ViperTheme.Danger);
+                ViperTheme.Text(band, $"{bearing}     {clock} O'CLOCK", 14, ViperTheme.White, TextAnchor.MiddleCenter, true);
+            }
+            else if (flight.Gear.Grounded)
+            {
+                string hint = flight.Speed < flight.jet.rotationSpeed
+                    ? $"HOLD SHIFT FOR POWER    /    LIFT OFF AT {flight.jet.rotationSpeed * 1.94384f:0} KT"
+                    : "PULL UP WITH S    /    RAISE GEAR WITH G";
+                ViperTheme.ShadowText(new Rect(center - 240, h - 126, 480, 22), hint, 13, ViperTheme.White, TextAnchor.MiddleCenter, true);
             }
         }
 
         private static string BuildObjectiveBanner(MissionController mc)
         {
             if (mc == null) return "AIRBORNE EXERCISE";
+            if (mc.IsFreeFlight && GameSessionData.FreeFlightCombat)
+                return mc.AirEnemiesDestroyed < mc.AirEnemiesTotal
+                    ? $"BANDITS REMAINING   {mc.AirEnemiesTotal - mc.AirEnemiesDestroyed}"
+                    : "AIRSPACE CLEAR    /    ESC TO DEBRIEF";
             if (mc.ActiveGate != null && mc.ActiveGate.IsActive)
                 return $"FLY TO WAYPOINT {mc.CheckpointsPassed + 1}/{mc.CheckpointsTotal}";
+            if (mc.IsFreeFlight) return "PRACTICE    /    TARGETS HOLD FIRE";
             if (mc.AirEnemiesTotal > mc.AirEnemiesDestroyed)
                 return $"INTERCEPT HOSTILE AIRCRAFT ({mc.AirEnemiesDestroyed}/{mc.AirEnemiesTotal})";
             if (mc.RadarsTotal > mc.RadarsDestroyed)
                 return $"DESTROY ENEMY RADARS ({mc.RadarsDestroyed}/{mc.RadarsTotal})";
-            return mc.IsFreeFlight ? "FREE FLIGHT ACTIVE" : "MISSION OBJECTIVES COMPLETE";
+            return "MISSION OBJECTIVES COMPLETE";
         }
 
         private static void DrawPauseMenu(float w, float h, GameManager game)

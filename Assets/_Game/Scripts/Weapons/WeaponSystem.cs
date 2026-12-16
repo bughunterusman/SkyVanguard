@@ -91,11 +91,13 @@ namespace SkyVanguard
                 return;
             }
 
-            Vector3 toTarget = CurrentTarget.transform.position - transform.position;
+            Vector3 toTarget = CurrentTarget.AimPoint - transform.position;
             float dist = toTarget.magnitude;
             float angle = Vector3.Angle(transform.forward, toTarget);
 
-            if (dist <= lockRange && angle <= lockConeDegrees)
+            if (dist <= lockRange && angle <= lockConeDegrees &&
+                !Physics.Linecast(transform.position, CurrentTarget.AimPoint,
+                                  flight.Gear.ground, QueryTriggerInteraction.Ignore))
             {
                 LockProgress = Mathf.MoveTowards(LockProgress, 1f, dt / lockDuration);
                 if (audioCtrl != null && LockProgress > 0.15f)
@@ -126,7 +128,7 @@ namespace SkyVanguard
             {
                 TargetMarker t = targets[i];
                 if (t == null || !t.IsTargetable) continue;
-                Vector3 delta = t.transform.position - transform.position;
+                Vector3 delta = t.AimPoint - transform.position;
                 float dist = delta.magnitude;
                 if (dist > 12000f) continue;
                 float angle = Vector3.Angle(transform.forward, delta);
@@ -154,7 +156,7 @@ namespace SkyVanguard
             if (tracer != null)
             {
                 Vector3 vel = body != null ? body.linearVelocity : transform.forward * 150f;
-                tracer.Launch(vel, spreadDir, LayerMask.GetMask("Enemy"), audioCtrl);
+                tracer.Launch(vel, spreadDir, targetMask, audioCtrl);
             }
             if (audioCtrl != null) audioCtrl.PlayCannon();
             if (camRig != null) camRig.AddShake(0.045f);

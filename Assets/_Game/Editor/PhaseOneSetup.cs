@@ -32,8 +32,9 @@ namespace SkyVanguard.Editor
                 CreateRange();
 
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            scenes.RemoveAll(s => s.path == ScenePath);
-            scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            // Opening the range must leave the full game's MainMenu at index zero.
+            if (!scenes.Exists(s => s.path == ScenePath))
+                scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("Desert is ready. Press Play, focus the Game view and hold Left Shift.");

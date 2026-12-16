@@ -18,6 +18,7 @@ namespace SkyVanguard
         private AudioSource sfxSource;
         private FlightController flight;
         private float nextLockBeepTime;
+        private AudioSource incoming;
 
         private void Awake()
         {
@@ -41,10 +42,15 @@ namespace SkyVanguard
             sfxSource.playOnAwake = false;
             sfxSource.spatialBlend = 0f;
             sfxSource.volume = 0.55f;
+            incoming = gameObject.AddComponent<AudioSource>();
+            incoming.playOnAwake = false;
+            incoming.spatialBlend = 0f;
         }
 
         private void Start()
         {
+            engineSource.clip = engineClip;
+            afterburnerSource.clip = afterburnerClip;
             if (engineClip != null) engineSource.Play();
             if (afterburnerClip != null) afterburnerSource.Play();
         }
@@ -73,6 +79,18 @@ namespace SkyVanguard
         {
             if (sfxSource != null && cannonClip != null)
                 sfxSource.PlayOneShot(cannonClip, 0.45f);
+        }
+
+        public void PlayIncoming(float side)
+        {
+            incoming.panStereo = Mathf.Clamp(side, -0.85f, 0.85f);
+            incoming.pitch = 0.78f;
+            if (cannonClip != null) incoming.PlayOneShot(cannonClip, 0.26f);
+        }
+
+        public void PlayImpact()
+        {
+            if (explosionClip != null) sfxSource.PlayOneShot(explosionClip, 0.32f);
         }
 
         public void PlayMissile()

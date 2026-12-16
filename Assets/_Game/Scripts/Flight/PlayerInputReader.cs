@@ -13,6 +13,8 @@ namespace SkyVanguard
         private InputActionAsset instance;
         private InputAction pitch, roll, yaw, throttle, brake, gear, pause, restart;
         private InputAction fireCannon, fireMissile, cameraView, cycleTarget;
+        private Vector3 stick;
+        public bool Precision { get; private set; }
 
         private void Awake()
         {
@@ -47,6 +49,7 @@ namespace SkyVanguard
             InputSystem.onDeviceChange -= DeviceChanged;
             instance.Disable();
             flight.SetCommand(default);
+            stick = Vector3.zero;
         }
 
         private void OnDestroy() => Destroy(instance);
@@ -63,7 +66,18 @@ namespace SkyVanguard
             if (game == null) return;
             if (restart.WasPressedThisFrame()) { game.Restart(); return; }
             if (pause.WasPressedThisFrame()) game.TogglePause();
-            if (game.State != GameState.Playing) { flight.SetCommand(default); return; }
+            if (game.State != GameState.Playing)
+            {
+                stick = Vector3.zero;
+                flight.SetCommand(default);
+                return;
+            }
+
+            if (Keyboard.current?.hKey.wasPressedThisFrame == true ||
+                Gamepad.current?.dpad.right.wasPressedThisFrame == true)
+                GameSessionData.FlightAssist = !GameSessionData.FlightAssist;
+            Precision = Keyboard.current?.leftAltKey.isPressed == true ||
+                        Gamepad.current?.leftTrigger.isPressed == true;
 
             if (gear.WasPressedThisFrame()) flight.ToggleGear();
             if (cameraView != null && cameraView.WasPressedThisFrame() && cameraRig != null)
@@ -78,14 +92,26 @@ namespace SkyVanguard
                 weapons.HandleInputs(cannonHeld, missilePressed);
             }
 
+            // Ease into a key press, but release or reverse quickly. Keep stick travel analog.
+            float gain = Precision ? 0.38f : 1f;
+            stick.x = Shape(stick.x, pitch.ReadValue<float>() * gain);
+            stick.y = Shape(stick.y, roll.ReadValue<float>() * gain);
+            stick.z = Shape(stick.z, yaw.ReadValue<float>() * gain);
             flight.SetCommand(new FlightCommand
             {
-                Pitch = pitch.ReadValue<float>(),
-                Roll = roll.ReadValue<float>(),
-                Yaw = yaw.ReadValue<float>(),
+                Pitch = stick.x,
+                Roll = stick.y,
+                Yaw = stick.z,
                 ThrottleChange = throttle.ReadValue<float>(),
                 Brake = brake.IsPressed()
             });
+        }
+
+        private static float Shape(float current, float input)
+        {
+            float goal = input * (0.66f + 0.34f * input * input);
+            float rate = current * goal < 0f || Mathf.Abs(goal) < Mathf.Abs(current) ? 12f : 5.5f;
+            return Mathf.MoveTowards(current, goal, rate * Time.deltaTime);
         }
     }
 }
