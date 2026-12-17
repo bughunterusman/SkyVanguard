@@ -1,0 +1,29 @@
+<style>
+html,body {width:100%;height:100%;padding:0;margin:0;background:#06121f;overflow:hidden;color:#f9faf9;font-family:system-ui,sans-serif}
+#unity-canvas {position:fixed;inset:0;display:block;width:100%!important;height:100%!important;outline:0}
+#preflight {position:fixed;inset:0;display:grid;justify-items:center;align-content:center;gap:1.15rem;background:radial-gradient(ellipse at 50% 110%,#294a61 0%,#112638 40%,#06121f 78%);text-align:center;z-index:10}
+#preflight svg {width:clamp(78px,13vw,140px);fill:#ffd279}
+#preflight strong {font-size:clamp(20px,4.4vw,56px);letter-spacing:.11em;font-style:italic;line-height:1;font-weight:900}
+#preflight strong span {color:#ffd279}
+#preflight progress {width:min(66vw,420px);height:6px;border:0;appearance:none;background:#30465a;accent-color:#ffd279}
+#preflight progress::-webkit-progress-bar {background:#30465a}
+#preflight progress::-webkit-progress-value {background:#ffd279}
+#status {font-size:clamp(13px,1.2vw,17px);color:#d2e2ed;max-width:80vw}
+</style>
+<div id="preflight">
+<svg viewBox="0 0 160 54" aria-hidden="true"><path d="M0 9L60 20 78 51 41 25 12 20ZM160 9L100 20 82 51 119 25 148 20ZM80 0L94 20 80 43 66 20Z"/></svg>
+<strong>SKY <span>VANGUARD</span></strong>
+<progress id="loadProgress" aria-label="Loading" max="1" value="0"></progress>
+<div role="status" id="status">Preparing for flight</div>
+</div>
+<script>
+function loading(value) {
+ document.getElementById('loadProgress').value = value;
+ document.getElementById('status').textContent = value < .99 ? 'Loading  ' + Math.round(100 * value) + '%' : 'Starting engine';
+}
+function loadingFailed(message) {
+ console.error(message);
+ document.getElementById('status').textContent = 'Could not start the game. Enable WebGL 2 and reload the page.';
+}
+window.addEventListener('error',function(){ if(document.getElementById('preflight'))loadingFailed('Startup error'); });
+</script>
